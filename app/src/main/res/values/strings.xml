@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vela Launcher</string>
+    <string name="accessibility_service_label">Vela Launcher Gestures</string>
+    <string name="accessibility_service_description">Allows Vela Launcher to lock your screen or open the notification shade when you perform a configured gesture. No screen content is read or collected.</string>
+    <string name="notification_listener_label">Vela Launcher Notification Badges</string>
+</resources>

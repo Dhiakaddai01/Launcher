@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">فيلا لانشر</string>
+    <string name="accessibility_service_label">إيماءات فيلا لانشر</string>
+    <string name="accessibility_service_description">يتيح لـ فيلا لانشر قفل الشاشة أو فتح لوحة الإشعارات عند تنفيذ الإيماءة المحددة. لا تتم قراءة محتوى الشاشة أو جمعه.</string>
+    <string name="notification_listener_label">مؤشرات إشعارات فيلا لانشر</string>
+</resources>
