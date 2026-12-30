@@ -6,16 +6,15 @@
 
 ## Key Capabilities
 
-- **One-Handed Ergonomic Home Screen**: Thumb-zone bottom dock/grid, multi-page workspace, edit mode (long-press), custom stickers, immersive mode toggle, and home layout sharing.
-- **Automatic & Customizable App Categorization**: Groups installed apps into 14 smart categories (Communication, Internet, Games, Media, Photos, Productivity, Settings, Utilities, Shopping, Finance, Navigation, Lifestyle, Education, Other) with manual overrides, category reordering/hiding, custom categories, and fast A–Z / أ–ي alphabetical scrubbing.
-- **Smart Search**: Instant type-ahead search across installed apps (Arabic & English), inline mathematical expression evaluator, permission-gated contacts search, quick system actions, search history controls, and configurable web search engines.
+- **Multi-Mode Home Screen**: Switch seamlessly between **Standard** (configurable Dock, multi-page workspace, circular scroll, real Popup/Fullscreen Folders, stickers, Layout Undo & Health Audit), **Minimal** (distraction-free text list), **Tiles** (sized tile board), and **Dashboard** (clock + analog dial, Gregorian & Hijri dates, tasks, countdowns, read-only device diagnostics).
+- **Flexible App Page & Categorization**: Grid, Vertical List, and Text-Only drawer modes, 6 sort orders (A–Z, Z–A, Most Used, Recently Used, Install Date, Package Name), 14 auto-categories with overrides/exclusions, custom app labels, multi-select batch actions, Deep App Shortcuts, and fast A–Z / أ–ي scrubbing.
+- **Smart Search & Offline Utilities**: Type-ahead search across apps, aliases, folders, launcher settings, and permission-gated contacts, plus inline math evaluation, **offline unit conversion** (`10 km to mi`), clipboard copy, voice search, and configurable web search engines.
 - **Widgets & Widget Stacks**: Built-in Smart Widgets (Clock, Weather, Battery, Calendar, Notes, Media, Photos) + Android `AppWidgetHost` system widgets + swipeable **Widget Stacks**.
-- **Themes, Dynamic Colors, Fonts, Icons & Wallpapers**: Material You / dynamic wallpaper color extraction (`androidx.palette`), curated theme presets, Liquid Glass edge glow, ambient rain effect, adaptive icon mask shapes, ADW/Nova-compatible Icon Pack parser, and wallpaper backup/restore.
-- **RSS News Reader**: Built-in RSS 2.0 & Atom reader with source management, validation, offline/empty states, and safe external link opening.
-- **Gestures, Hotkeys & Notification Dots**: Configurable gesture triggers (double-tap lock, swipe down notifications, swipe up drawer, etc.), hardware keyboard hotkeys, and optional `NotificationListenerService` icon badges.
-- **Privacy & Hidden Apps**: Salted SHA-256 PIN-protected Hidden Apps vault with lockout protection and explicit transparency about Android launcher boundaries.
-- **Backup & Restore**: Versioned JSON backup export/import with schema validation and preview before applying.
-- **Full Arabic (RTL) & English (LTR) Support**: Native RTL mirroring and localized UI across all screens.
+- **Themes, Monochrome, Fonts, Icons & Wallpapers**: Material You wallpaper color extraction (`androidx.palette`), curated presets, **Profiles & Modes** (Daily/Work/Focus/Tiles), monochrome icon filter, adaptive shapes, ADW/Nova Icon Packs, Liquid Glass glow, ambient rain, and wallpaper backup/restore.
+- **RSS News Reader & Offline-Only Mode**: Built-in RSS 2.0 & Atom reader with optional **Offline-only mode** that blocks network feed fetches.
+- **Gestures, Hotkeys & Notification Badges**: Configurable gesture triggers (including Dock toggle & Profile cycling), hardware keyboard hotkeys, and optional `NotificationListenerService` numeric/dot badges.
+- **Privacy, PIN Lock & Backup**: Salted SHA-256 PIN-protected Hidden Apps vault and optional PIN lock on Launcher Preferences, plus versioned JSON backup export/import (`v1`/`v2`).
+- **Full Arabic (RTL) & English (LTR) Support**: Native RTL mirroring, searchable Preferences, and localized UI across all screens.
 
 ## Tech Stack & SDK Targets
 

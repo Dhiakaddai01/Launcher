@@ -8,9 +8,12 @@ All pure-Kotlin domain engines are verified with JUnit 4 + `kotlinx-coroutines-t
 |---|---|
 | `AppCategorizerTest.kt` | Package/keyword/system category classification, manual overrides, auto-categorize exclusion, removed app cleanup |
 | `MathEvaluatorTest.kt` | Operator precedence, parentheses, decimals, unary minus, division-by-zero error, ignoring non-math words/phone numbers |
-| `SearchEngineTest.kt` | English & Arabic app matching, relevance ranking (exact > prefix > substring), hidden app filtering, math integration, search history toggle/clear |
+| `UnitConverterTest.kt` | Length, mass, temperature, data size conversions and invalid unit/query rejection |
+| `SearchEngineTest.kt` | English & Arabic app/alias matching, folder/setting hits, unit conversion, relevance ranking, hidden app filtering, search history |
+| `LayoutInspectorTest.kt` | Broken shortcuts, duplicate page shortcuts, hidden pinned apps, and empty folder audit & repair |
+| `LayoutUndoManagerTest.kt` | Bounded LIFO undo history stack for Home layout edits |
 | `PinSecurityTest.kt` | Salted SHA-256 hashing (no plaintext storage), PIN validation, lockout after repeated failures, change/reset flow |
-| `BackupManagerTest.kt` | Export & restore round-trip, unsupported schema version rejection, malformed JSON error handling, uninstalled app pruning with summary |
+| `BackupManagerTest.kt` | Export & restore round-trip (schema v1 & v2), folder counts, unsupported schema version rejection, malformed JSON handling, uninstalled app pruning |
 | `RssParserTest.kt` | RSS 2.0 & Atom feed parsing, missing fields, malformed XML error recovery |
 | `ThemeEngineTest.kt` | Contrast ratio check (preventing unreadable text), wallpaper accent adaptation, manual theme override |
 | `GestureEngineTest.kt` | Gesture trigger/action conflict detection, hotkey uniqueness validation |

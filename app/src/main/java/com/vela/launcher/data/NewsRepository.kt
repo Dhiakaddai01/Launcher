@@ -29,10 +29,21 @@ class NewsRepository(private val context: Context) {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    suspend fun fetchFeeds(sources: List<RssSource>): NewsFetchOutcome = withContext(Dispatchers.IO) {
+    suspend fun fetchFeeds(
+        sources: List<RssSource>,
+        offlineOnlyMode: Boolean = false
+    ): NewsFetchOutcome = withContext(Dispatchers.IO) {
         val enabled = sources.filter { it.enabled }.sortedBy { it.order }
         if (enabled.isEmpty()) {
             return@withContext NewsFetchOutcome(emptyList(), emptyList(), isOffline = false)
+        }
+
+        if (offlineOnlyMode) {
+            return@withContext NewsFetchOutcome(
+                articles = cachedArticles,
+                errors = listOf("Offline-only mode is enabled in Privacy settings"),
+                isOffline = true
+            )
         }
 
         if (!isNetworkAvailable()) {

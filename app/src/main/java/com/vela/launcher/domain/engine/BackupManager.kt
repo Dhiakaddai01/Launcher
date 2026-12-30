@@ -8,13 +8,14 @@ data class BackupPreview(
     val payload: BackupPayload,
     val missingPackages: List<String>,
     val validShortcutCount: Int,
+    val folderCount: Int,
     val stickerCount: Int,
     val rssCount: Int
 )
 
 /**
  * Versioned JSON backup serialization, integrity validation, and safe restore reconciliation.
- * Never exports PIN hashes or sensitive credentials.
+ * Supports schema v1 and v2 backward-compatibly. Never exports PIN hashes or sensitive credentials.
  */
 object BackupManager {
 
@@ -47,19 +48,24 @@ object BackupManager {
                 .filter { it !in installedPackages }
 
             val cleanedShortcuts = payload.homeShortcuts.filter { it.packageName in installedPackages }
+            val cleanedTiles = payload.homeTiles.filter { it.packageName == null || it.packageName in installedPackages }
             val cleanedOverrides = payload.manualCategoryOverrides.filterKeys { it in installedPackages }
             val cleanedHidden = payload.hiddenPackages.filter { it in installedPackages }.toSet()
+            val cleanedLabels = payload.appCustomLabels.filterKeys { it in installedPackages }
 
             val reconciledPayload = payload.copy(
                 homeShortcuts = cleanedShortcuts,
+                homeTiles = cleanedTiles,
                 manualCategoryOverrides = cleanedOverrides,
-                hiddenPackages = cleanedHidden
+                hiddenPackages = cleanedHidden,
+                appCustomLabels = cleanedLabels
             )
 
             BackupPreview(
                 payload = reconciledPayload,
                 missingPackages = missingPackages,
                 validShortcutCount = cleanedShortcuts.size,
+                folderCount = reconciledPayload.homeFolders.size,
                 stickerCount = reconciledPayload.customStickers.size,
                 rssCount = reconciledPayload.rssSources.size
             )

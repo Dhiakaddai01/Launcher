@@ -12,20 +12,23 @@ com.vela.launcher
 │   └── engine/
 │       ├── AppCategorizer.kt        # Deterministic + Android category classification & custom category rules
 │       ├── MathEvaluator.kt         # Safe recursive-descent arithmetic evaluator
-│       ├── SearchEngine.kt          # Unified local app/contact/math/action/web search ranking
+│       ├── UnitConverter.kt         # Offline unit converter (length, mass, temp, data, time)
+│       ├── SearchEngine.kt          # Unified local app/alias/folder/settings/contact/math/unit/web ranking
+│       ├── LayoutInspector.kt       # Home layout health audit & repair for broken/duplicate/empty items
+│       ├── LayoutUndoManager.kt     # Bounded 20-step undo history for Home shortcuts and folders
 │       ├── RssParser.kt             # Pure JDK DOM RSS 2.0 & Atom feed parser
 │       ├── PinSecurity.kt           # Salted SHA-256 PIN hashing & brute-force lockout policy
-│       ├── BackupManager.kt         # Versioned JSON backup serialization, validation & merge/restore
+│       ├── BackupManager.kt         # Versioned JSON backup (v1/v2) validation & merge/restore
 │       ├── ThemeEngine.kt           # Dynamic color adaptation, contrast guard & palette definitions
 │       └── GestureEngine.kt         # Gesture & hotkey conflict detection and action dispatch
 ├── data/
-│   ├── LauncherPreferencesRepository.kt # DataStore persistence for layout, settings, feeds, PIN, history
-│   ├── InstalledAppsRepository.kt   # LauncherApps + PackageManager + LRU icon cache + Work Profile support
+│   ├── LauncherPreferencesRepository.kt # DataStore persistence for layout, folders, tiles, tasks, profiles, PIN, history
+│   ├── InstalledAppsRepository.kt   # LauncherApps + Deep App Shortcuts + Play Store link + LRU icon cache + Work Profile
 │   ├── IconPackRepository.kt        # ADW/Nova appfilter.xml icon pack discovery & icon resolution
 │   ├── ContactsRepository.kt        # Permission-gated ContactsContract query
 │   ├── WallpaperRepository.kt       # Wallpaper backup/restore & Palette extraction
 │   ├── WidgetsRepository.kt         # AppWidgetHost/AppWidgetManager & Widget Stack state
-│   ├── NewsRepository.kt            # Network RSS fetching with caching & offline error states
+│   ├── NewsRepository.kt            # Network RSS fetching with offline-only mode & error states
 │   └── ShareLayoutHelper.kt         # Privacy-safe layout snapshot rendering & FileProvider intent
 ├── system/
 │   ├── DefaultLauncherHelper.kt     # RoleManager (API 29+) & Settings fallback
@@ -33,17 +36,17 @@ com.vela.launcher
 │   ├── VelaAccessibilityService.kt  # Optional global actions (Lock Screen, Notification Shade)
 │   └── VelaNotificationListenerService.kt # Optional notification count badge flow
 └── ui/
-    ├── LauncherViewModel.kt         # Central StateFlow coordinator across all launcher surfaces
+    ├── LauncherViewModel.kt         # Central StateFlow coordinator, diagnostics, undo, profiles & folders
     ├── i18n/LocalizedStrings.kt     # Runtime EN/AR strings & RTL helpers
     ├── theme/VelaTheme.kt           # Material 3 dynamic theme & typography
-    ├── components/                  # AppIconView, AmbientEffects (Liquid Glass & Rain), PinDialog
+    ├── components/                  # AppIconView (monochrome/badges/labels), AmbientEffects, PinDialog
     ├── onboarding/OnboardingScreen.kt
-    ├── home/HomeScreen.kt           # Multi-page home, thumb-zone dock, edit mode, stickers
-    ├── drawer/AppPageScreen.kt      # Auto-categorized app drawer + A-Z / أ-ي scrubber + Hidden Vault
-    ├── search/SearchScreen.kt       # Smart Search sheet with math, contacts, actions, web
+    ├── home/HomeScreen.kt           # Standard / Minimal / Tiles / Dashboard modes, Dock, Folders, Hijri Clock, Tasks, Undo/Audit
+    ├── drawer/AppPageScreen.kt      # Grid / Vertical List / Text-Only drawer, 6 sort modes, multi-select, deep shortcuts
+    ├── search/SearchScreen.kt       # Smart Search with math, unit converter, folders, settings hits, voice search
     ├── news/NewsScreen.kt           # RSS News Reader & feed management
     ├── widgets/WidgetsPanel.kt      # Smart Widgets, System AppWidgets, & swipeable Widget Stacks
-    └── settings/PreferencesScreen.kt# 11-section Preferences & Permissions hub
+    └── settings/PreferencesScreen.kt# Searchable Preferences, Profiles, Dock, Dashboard, Privacy & Backup hub
 ```
 
 ## Design Principles

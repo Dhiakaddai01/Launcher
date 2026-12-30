@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Process
@@ -16,6 +17,12 @@ import android.util.LruCache
 import com.vela.launcher.domain.model.InstalledApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+data class DeepShortcutItem(
+    val id: String,
+    val label: String,
+    val shortcutInfo: ShortcutInfo
+)
 
 class InstalledAppsRepository(
     private val context: Context,
@@ -106,6 +113,38 @@ class InstalledAppsRepository(
             resolved
         }
 
+    fun loadDeepAppShortcuts(app: InstalledApp): List<DeepShortcutItem> {
+        if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+        return runCatching {
+            val profile = profileMap[app.profileId] ?: Process.myUserHandle()
+            val query = LauncherApps.ShortcutQuery().apply {
+                setPackage(app.packageName)
+                setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                )
+            }
+            launcherApps.getShortcuts(query, profile)
+                .orEmpty()
+                .take(6)
+                .map { info ->
+                    DeepShortcutItem(
+                        id = info.id,
+                        label = (info.shortLabel ?: info.longLabel ?: info.id).toString(),
+                        shortcutInfo = info
+                    )
+                }
+        }.getOrDefault(emptyList())
+    }
+
+    fun launchDeepShortcut(item: DeepShortcutItem): Boolean {
+        return runCatching {
+            launcherApps.startShortcut(item.shortcutInfo, null, null)
+            true
+        }.getOrDefault(false)
+    }
+
     fun clearIconCache() {
         iconCache.evictAll()
     }
@@ -135,6 +174,25 @@ class InstalledAppsRepository(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+    }
+
+    fun openInPlayStore(packageName: String) {
+        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val opened = runCatching {
+            context.startActivity(marketIntent)
+            true
+        }.getOrDefault(false)
+        if (!opened) {
+            runCatching {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                context.startActivity(webIntent)
+            }
+        }
     }
 
     fun requestUninstall(app: InstalledApp) {

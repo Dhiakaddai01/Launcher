@@ -25,10 +25,15 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,12 +48,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vela.launcher.domain.engine.MathEvaluator
 import com.vela.launcher.domain.engine.QuickActionType
 import com.vela.launcher.domain.engine.ThemeEngine
+import com.vela.launcher.domain.model.HomeFolder
 import com.vela.launcher.domain.model.InstalledApp
 import com.vela.launcher.ui.LauncherUiState
 import com.vela.launcher.ui.components.AppIconTile
@@ -64,16 +72,21 @@ fun SearchScreen(
     onCommitHistory: (String) -> Unit,
     onClearHistory: () -> Unit,
     onLaunchApp: (InstalledApp) -> Unit,
+    onOpenFolder: (HomeFolder) -> Unit,
+    onOpenSettings: () -> Unit,
     onPinApp: (InstalledApp) -> Unit,
     onDialContact: (String) -> Unit,
     onQuickAction: (QuickActionType) -> Unit,
     onOpenWebSearch: (String) -> Unit,
-    onRequestContactsPermission: () -> Unit
+    onRequestContactsPermission: () -> Unit,
+    onStartVoiceSearch: () -> Unit,
+    onCopiedNotice: (String) -> Unit
 ) {
     val strings = VelaLocal.strings
     val settings = state.persisted.settings
     val palette = ThemeEngine.resolvePalette(settings.theme)
     val output = state.searchOutput
+    val clipboardManager = LocalClipboardManager.current
 
     Column(
         modifier = Modifier
@@ -108,9 +121,14 @@ fun SearchScreen(
                     }
                 ),
                 trailingIcon = {
-                    if (state.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Rounded.Clear, contentDescription = "Clear")
+                    Row {
+                        if (state.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = "Clear")
+                            }
+                        }
+                        IconButton(onClick = onStartVoiceSearch) {
+                            Icon(Icons.Rounded.Mic, contentDescription = strings.voiceSearch)
                         }
                     }
                 },
@@ -125,7 +143,6 @@ fun SearchScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Search History chips (when query is blank & enabled)
             if (state.searchQuery.isBlank() && settings.searchHistoryEnabled && state.persisted.searchHistory.isNotEmpty()) {
                 item {
                     Row(
@@ -154,7 +171,7 @@ fun SearchScreen(
                 }
             }
 
-            // Inline Math Result
+            // Inline Math Result with Copy button
             when (val math = output.mathResult) {
                 is MathEvaluator.EvalResult.Success -> item {
                     Card(
@@ -166,12 +183,25 @@ fun SearchScreen(
                                 .fillMaxWidth()
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.Rounded.Calculate, contentDescription = strings.mathResultLabel, tint = MaterialTheme.colorScheme.primary)
-                            Column {
-                                Text(strings.mathResultLabel, style = MaterialTheme.typography.labelMedium)
-                                Text("= ${math.formatted}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(Icons.Rounded.Calculate, contentDescription = strings.mathResultLabel, tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text(strings.mathResultLabel, style = MaterialTheme.typography.labelMedium)
+                                    Text("= ${math.formatted}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(math.formatted))
+                                    onCopiedNotice(strings.copiedNotice)
+                                }
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = strings.copyValue)
                             }
                         }
                     }
@@ -192,6 +222,42 @@ fun SearchScreen(
                 MathEvaluator.EvalResult.NotAMathExpression -> Unit
             }
 
+            // Offline Unit Conversion Result
+            output.unitConversion?.let { conv ->
+                item {
+                    val resultText = "${conv.outputValueFormatted} ${conv.targetUnitLabel}"
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(Icons.Rounded.SwapHoriz, contentDescription = strings.unitConverterLabel, tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text("${strings.unitConverterLabel} • ${conv.inputSummary}", style = MaterialTheme.typography.labelMedium)
+                                    Text("= $resultText", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(resultText))
+                                    onCopiedNotice(strings.copiedNotice)
+                                }
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = strings.copyValue)
+                            }
+                        }
+                    }
+                }
+            }
+
             // App Matches
             if (output.apps.isNotEmpty()) {
                 item {
@@ -209,12 +275,56 @@ fun SearchScreen(
                                 iconShape = settings.theme.iconShape,
                                 iconSizeDp = settings.theme.iconSizeDp,
                                 notificationCount = state.notificationBadges[app.packageName] ?: 0,
+                                showNotificationCount = settings.showNotificationCounts,
+                                monochromeIcons = settings.theme.monochromeIcons,
                                 loadIcon = loadIcon,
                                 onClick = {
                                     onCommitHistory(state.searchQuery)
                                     onLaunchApp(app)
                                 },
                                 onLongClick = { onPinApp(app) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Matching Home Folders
+            if (output.folders.isNotEmpty()) {
+                item {
+                    Text(
+                        text = strings.foldersSection,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        output.folders.forEach { folder ->
+                            AssistChip(
+                                onClick = { onOpenFolder(folder) },
+                                label = { Text("${folder.iconEmoji} ${folder.name}") },
+                                leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Launcher Settings Hits
+            if (output.settingHits.isNotEmpty()) {
+                item {
+                    Text(
+                        text = strings.settingsSection,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        output.settingHits.forEach { hit ->
+                            AssistChip(
+                                onClick = onOpenSettings,
+                                label = { Text(if (strings.isArabic) hit.titleAr else hit.titleEn) },
+                                leadingIcon = { Icon(Icons.Rounded.Settings, contentDescription = null) }
                             )
                         }
                     }
@@ -346,8 +456,11 @@ fun SearchScreen(
 
             if (state.searchQuery.isNotBlank() &&
                 output.apps.isEmpty() &&
+                output.folders.isEmpty() &&
+                output.settingHits.isEmpty() &&
                 output.contacts.isEmpty() &&
                 output.quickActions.isEmpty() &&
+                output.unitConversion == null &&
                 output.mathResult is MathEvaluator.EvalResult.NotAMathExpression
             ) {
                 item {

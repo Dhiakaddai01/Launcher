@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.vela.launcher.domain.model.IconShape
 import com.vela.launcher.domain.model.InstalledApp
@@ -76,6 +79,9 @@ fun AppIconTile(
     iconSizeDp: Int,
     notificationCount: Int,
     showLabel: Boolean = true,
+    showNotificationCount: Boolean = true,
+    monochromeIcons: Boolean = false,
+    labelSizeSp: Int = 11,
     loadIcon: suspend (InstalledApp, String?) -> Drawable?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -91,6 +97,13 @@ fun AppIconTile(
 
     val shape = iconShapeToComposeShape(iconShape)
     val iconSize: Dp = iconSizeDp.coerceIn(40, 72).dp
+    val colorFilter = remember(monochromeIcons) {
+        if (monochromeIcons) {
+            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+        } else {
+            null
+        }
+    }
 
     Column(
         modifier = modifier
@@ -117,6 +130,7 @@ fun AppIconTile(
                     Image(
                         bitmap = bmp,
                         contentDescription = null,
+                        colorFilter = colorFilter,
                         modifier = Modifier.size(iconSize)
                     )
                 } else {
@@ -129,17 +143,26 @@ fun AppIconTile(
             }
 
             if (notificationCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .size(if (notificationCount > 9) 18.dp else 14.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (notificationCount > 9) "9+" else notificationCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary
+                if (showNotificationCount) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (notificationCount > 9) 18.dp else 15.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (notificationCount > 9) "9+" else notificationCount.toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
                     )
                 }
             }
@@ -149,12 +172,14 @@ fun AppIconTile(
             Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = if (app.isWorkProfile) "💼 ${app.label}" else app.label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = labelSizeSp.coerceIn(9, 16).sp
+                ),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 76.dp)
+                modifier = Modifier.widthIn(max = 78.dp)
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.vela.launcher.domain.engine
 
 import com.vela.launcher.domain.model.ContactResult
+import com.vela.launcher.domain.model.HomeFolder
 import com.vela.launcher.domain.model.InstalledApp
 import com.vela.launcher.domain.model.WebSearchEngine
 import java.net.URLEncoder
@@ -21,17 +22,28 @@ data class QuickActionResult(
     val titleAr: String
 )
 
+data class SettingSearchHit(
+    val id: String,
+    val titleEn: String,
+    val titleAr: String,
+    val keywords: String
+)
+
 data class SmartSearchOutput(
     val query: String,
     val mathResult: MathEvaluator.EvalResult,
+    val unitConversion: UnitConverter.ConversionResult?,
     val apps: List<InstalledApp>,
+    val folders: List<HomeFolder>,
     val contacts: List<ContactResult>,
+    val settingHits: List<SettingSearchHit>,
     val quickActions: List<QuickActionResult>,
     val webSearchUrl: String?
 )
 
 /**
- * Unified local & web search engine with Arabic + English matching and relevance scoring.
+ * Unified local & web search engine with Arabic + English normalization,
+ * custom app aliases, folders, launcher settings, inline math, unit conversion, and contacts.
  */
 object SearchEngine {
 
@@ -44,12 +56,26 @@ object SearchEngine {
         QuickActionResult(QuickActionType.OPEN_NEWS_READER, "Open news reader", "فتح قارئ الأخبار")
     )
 
+    private val searchableSettings = listOf(
+        SettingSearchHit("theme", "Theme & Colors", "السمات والألوان", "theme dark light colors palette liquid glass rain font"),
+        SettingSearchHit("home", "Home Mode & Grid", "نمط الشاشة الرئيسية والشبكة", "home grid minimal tiles dashboard dock columns labels"),
+        SettingSearchHit("drawer", "App Page & Categories", "صفحة التطبيقات والفئات", "drawer sort category alphabetical list hidden"),
+        SettingSearchHit("gestures", "Gestures & Hotkeys", "الإيماءات والاختصارات", "gesture swipe double tap hotkey keyboard"),
+        SettingSearchHit("wallpaper", "Wallpaper & Backup", "الخلفيات والنسخ الاحتياطي", "wallpaper image backup restore"),
+        SettingSearchHit("privacy", "Privacy, PIN & Permissions", "الخصوصية ورمز PIN والأذونات", "pin lock contacts accessibility notification"),
+        SettingSearchHit("backup", "Backup & Restore JSON", "النسخ الاحتياطي والاستعادة", "backup export import json"),
+        SettingSearchHit("profiles", "Profiles & Modes", "الملفات الشخصية والأوضاع", "profile work focus gaming study travel")
+    )
+
     fun search(
         query: String,
         installedApps: List<InstalledApp>,
         hiddenPackages: Set<String>,
         contacts: List<ContactResult>,
-        webEngine: WebSearchEngine
+        webEngine: WebSearchEngine,
+        folders: List<HomeFolder> = emptyList(),
+        appAliases: Map<String, String> = emptyMap(),
+        enableUnitConversion: Boolean = true
     ): SmartSearchOutput {
         val trimmed = query.trim()
         val visibleApps = installedApps.filter { it.packageName !in hiddenPackages }
@@ -58,8 +84,11 @@ object SearchEngine {
             return SmartSearchOutput(
                 query = "",
                 mathResult = MathEvaluator.EvalResult.NotAMathExpression,
+                unitConversion = null,
                 apps = emptyList(),
+                folders = emptyList(),
                 contacts = emptyList(),
+                settingHits = emptyList(),
                 quickActions = allQuickActions.take(4),
                 webSearchUrl = null
             )
@@ -67,14 +96,22 @@ object SearchEngine {
 
         val normalizedQuery = normalizeForSearch(trimmed)
         val mathResult = MathEvaluator.evaluateIfExpression(trimmed)
+        val unitConversion = if (enableUnitConversion) UnitConverter.convertIfMatch(trimmed) else null
 
         val scoredApps = visibleApps
             .mapNotNull { app ->
-                val score = scoreTextMatch(normalizeForSearch(app.label), normalizedQuery, normalizeForSearch(app.packageName))
-                if (score > 0) app to score else null
+                val alias = appAliases[app.packageName].orEmpty()
+                val labelScore = scoreTextMatch(normalizeForSearch(app.label), normalizedQuery, normalizeForSearch(app.packageName))
+                val aliasScore = if (alias.isNotBlank()) scoreTextMatch(normalizeForSearch(alias), normalizedQuery, "") else 0
+                val best = maxOf(labelScore, aliasScore)
+                if (best > 0) app to best else null
             }
             .sortedWith(compareByDescending<Pair<InstalledApp, Int>> { it.second }.thenBy { it.first.label.lowercase() })
             .map { it.first }
+
+        val matchedFolders = folders.filter {
+            normalizeForSearch(it.name).contains(normalizedQuery)
+        }
 
         val matchedContacts = contacts.filter { contact ->
             val normName = normalizeForSearch(contact.displayName)
@@ -82,6 +119,12 @@ object SearchEngine {
                 (contact.phoneNumber?.contains(trimmed) == true) ||
                 (contact.email?.lowercase()?.contains(normalizedQuery) == true)
         }.take(8)
+
+        val matchedSettings = searchableSettings.filter { hit ->
+            normalizeForSearch(hit.titleEn).contains(normalizedQuery) ||
+                normalizeForSearch(hit.titleAr).contains(normalizedQuery) ||
+                hit.keywords.contains(normalizedQuery)
+        }.take(4)
 
         val matchedActions = allQuickActions.filter { action ->
             normalizeForSearch(action.titleEn).contains(normalizedQuery) ||
@@ -94,8 +137,11 @@ object SearchEngine {
         return SmartSearchOutput(
             query = trimmed,
             mathResult = mathResult,
+            unitConversion = unitConversion,
             apps = scoredApps,
+            folders = matchedFolders,
             contacts = matchedContacts,
+            settingHits = matchedSettings,
             quickActions = matchedActions,
             webSearchUrl = webUrl
         )
@@ -109,15 +155,14 @@ object SearchEngine {
             labelNorm.split(' ', '-', '_').any { it.startsWith(queryNorm) } -> 65
             labelNorm.contains(queryNorm) -> 45
             isSubsequence(queryNorm, labelNorm) -> 25
-            packageNorm.contains(queryNorm) -> 15
+            packageNorm.isNotEmpty() && packageNorm.contains(queryNorm) -> 15
             else -> 0
         }
     }
 
     internal fun normalizeForSearch(input: String): String {
-        // Normalize Arabic Alef/Teh Marbuta/diacritics & lowercase Latin for forgiving matching
         return input.trim().lowercase()
-            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "") // Arabic diacritics
+            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
             .replace('أ', 'ا')
             .replace('إ', 'ا')
             .replace('آ', 'ا')

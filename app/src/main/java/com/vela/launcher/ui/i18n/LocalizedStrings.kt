@@ -5,9 +5,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.LayoutDirection
 import com.vela.launcher.domain.model.AppCategory
+import com.vela.launcher.domain.model.AppSortMode
 import com.vela.launcher.domain.model.CategoryConfig
+import com.vela.launcher.domain.model.DrawerLayoutMode
 import com.vela.launcher.domain.model.GestureAction
 import com.vela.launcher.domain.model.GestureTrigger
+import com.vela.launcher.domain.model.HomeLayoutMode
 import java.util.Locale
 
 data class VelaStrings(
@@ -20,12 +23,16 @@ data class VelaStrings(
     val widgets: String,
     val settings: String,
     val searchPlaceholder: String,
+    val settingsSearchPlaceholder: String,
     val noResults: String,
     val noAppsInCategory: String,
     val webSearchPrefix: String,
     val mathResultLabel: String,
+    val unitConverterLabel: String,
     val contactsSection: String,
     val appsSection: String,
+    val foldersSection: String,
+    val settingsSection: String,
     val quickActionsSection: String,
     val contactsPermissionTitle: String,
     val contactsPermissionDesc: String,
@@ -33,15 +40,23 @@ data class VelaStrings(
     val editHome: String,
     val doneEditing: String,
     val addApp: String,
+    val addFolder: String,
+    val addTile: String,
     val addSticker: String,
     val addWidget: String,
     val addPage: String,
     val removePage: String,
+    val undo: String,
+    val auditLayout: String,
+    val repairLayout: String,
     val setDefaultHome: String,
     val shareLayout: String,
     val immersiveMode: String,
     val openAppInfo: String,
+    val openInStore: String,
+    val renameLabel: String,
     val pinToHome: String,
+    val pinToDock: String,
     val removeFromHome: String,
     val moveCategory: String,
     val hideApp: String,
@@ -59,6 +74,17 @@ data class VelaStrings(
     val pinEnterTitle: String,
     val pinCreateTitle: String,
     val pinResetAction: String,
+    val voiceSearch: String,
+    val copyValue: String,
+    val copiedNotice: String,
+    val selectMode: String,
+    val createFolderFromSelection: String,
+    val tasksTitle: String,
+    val countdownsTitle: String,
+    val deviceStatsTitle: String,
+    val quickNoteTitle: String,
+    val newLabelBadge: String,
+    val resetAllPrefs: String,
     val cancel: String,
     val confirm: String,
     val retry: String,
@@ -115,6 +141,30 @@ fun localizedGestureAction(action: GestureAction, isArabic: Boolean): String = w
     GestureAction.OPEN_SETTINGS -> if (isArabic) "فتح الإعدادات" else "Open Preferences"
     GestureAction.EXPAND_NOTIFICATIONS -> if (isArabic) "إظهار لوحة الإشعارات" else "Expand Notifications"
     GestureAction.LOCK_SCREEN -> if (isArabic) "قفل الشاشة" else "Lock Screen"
+    GestureAction.TOGGLE_DOCK -> if (isArabic) "إظهار أو إخفاء شريط Dock" else "Toggle Dock"
+    GestureAction.CYCLE_PROFILE -> if (isArabic) "تبديل الملف الشخصي" else "Switch Profile"
+}
+
+fun localizedHomeMode(mode: HomeLayoutMode, isArabic: Boolean): String = when (mode) {
+    HomeLayoutMode.STANDARD -> if (isArabic) "قياسي" else "Standard"
+    HomeLayoutMode.MINIMAL -> if (isArabic) "بسيط (نصي)" else "Minimal"
+    HomeLayoutMode.TILES -> if (isArabic) "بلاطات (Tiles)" else "Tiles"
+    HomeLayoutMode.DASHBOARD -> if (isArabic) "لوحة معلومات" else "Dashboard"
+}
+
+fun localizedDrawerLayout(mode: DrawerLayoutMode, isArabic: Boolean): String = when (mode) {
+    DrawerLayoutMode.GRID -> if (isArabic) "شبكة" else "Grid"
+    DrawerLayoutMode.VERTICAL_LIST -> if (isArabic) "قائمة عمودية" else "List"
+    DrawerLayoutMode.TEXT_ONLY -> if (isArabic) "نص فقط" else "Text Only"
+}
+
+fun localizedSortMode(mode: AppSortMode, isArabic: Boolean): String = when (mode) {
+    AppSortMode.ALPHABETICAL_ASC -> if (isArabic) "أبجدي (أ-ي)" else "A–Z"
+    AppSortMode.ALPHABETICAL_DESC -> if (isArabic) "عكسي (ي-أ)" else "Z–A"
+    AppSortMode.MOST_USED -> if (isArabic) "الأكثر استخداماً" else "Most Used"
+    AppSortMode.RECENTLY_USED -> if (isArabic) "المستخدمة مؤخراً" else "Recently Used"
+    AppSortMode.INSTALL_DATE -> if (isArabic) "الأحدث تثبيتاً" else "Newest Installed"
+    AppSortMode.PACKAGE_NAME -> if (isArabic) "اسم الحزمة" else "Package Name"
 }
 
 private val EnglishStrings = VelaStrings(
@@ -126,13 +176,17 @@ private val EnglishStrings = VelaStrings(
     news = "News",
     widgets = "Widgets",
     settings = "Preferences",
-    searchPlaceholder = "Search apps, contacts, math (e.g. 24*8), web...",
-    noResults = "No matching apps, contacts, or actions found.",
+    searchPlaceholder = "Search apps, folders, contacts, math, units (10 km to mi)...",
+    settingsSearchPlaceholder = "Search preferences...",
+    noResults = "No matching apps, folders, contacts, or actions found.",
     noAppsInCategory = "No apps in this category yet.",
     webSearchPrefix = "Search web:",
     mathResultLabel = "Calculator",
+    unitConverterLabel = "Unit Converter",
     contactsSection = "Contacts",
     appsSection = "Applications",
+    foldersSection = "Folders",
+    settingsSection = "Preferences",
     quickActionsSection = "Quick Actions",
     contactsPermissionTitle = "Search your contacts",
     contactsPermissionDesc = "Grant Contacts permission only if you want contact names and dial shortcuts inside Smart Search. Your address book stays on-device.",
@@ -140,15 +194,23 @@ private val EnglishStrings = VelaStrings(
     editHome = "Edit Home",
     doneEditing = "Done",
     addApp = "Add App",
+    addFolder = "New Folder",
+    addTile = "Add Tile",
     addSticker = "Add Sticker",
     addWidget = "Add Widget",
     addPage = "Add Page",
     removePage = "Remove Page",
+    undo = "Undo",
+    auditLayout = "Audit Layout",
+    repairLayout = "Clean & Repair",
     setDefaultHome = "Set as Default Launcher",
     shareLayout = "Share Setup",
     immersiveMode = "Immersive Mode",
     openAppInfo = "App Info",
+    openInStore = "View in Store",
+    renameLabel = "Custom Label",
     pinToHome = "Pin to Home",
+    pinToDock = "Pin to Dock",
     removeFromHome = "Remove from Home",
     moveCategory = "Move Category",
     hideApp = "Hide App",
@@ -166,6 +228,17 @@ private val EnglishStrings = VelaStrings(
     pinEnterTitle = "Enter PIN to unlock",
     pinCreateTitle = "Create 4–8 digit PIN",
     pinResetAction = "Reset PIN & Unhide",
+    voiceSearch = "Voice Search",
+    copyValue = "Copy",
+    copiedNotice = "Copied to clipboard",
+    selectMode = "Select",
+    createFolderFromSelection = "Create Folder",
+    tasksTitle = "Tasks",
+    countdownsTitle = "Countdowns",
+    deviceStatsTitle = "Device Diagnostics",
+    quickNoteTitle = "Quick Note",
+    newLabelBadge = "NEW",
+    resetAllPrefs = "Reset All Preferences",
     cancel = "Cancel",
     confirm = "Confirm",
     retry = "Retry",
@@ -181,13 +254,17 @@ private val ArabicStrings = VelaStrings(
     news = "الأخبار",
     widgets = "الأدوات",
     settings = "الإعدادات",
-    searchPlaceholder = "ابحث عن التطبيقات، الجهات، الحساب (مثل 24*8)، أو الويب...",
-    noResults = "لا توجد نتائج مطابقة من التطبيقات أو الجهات أو الإجراءات.",
+    searchPlaceholder = "ابحث عن التطبيقات، المجلدات، الجهات، الحساب، أو تحويل الوحدات (10 km to mi)...",
+    settingsSearchPlaceholder = "ابحث داخل الإعدادات...",
+    noResults = "لا توجد نتائج مطابقة من التطبيقات أو المجلدات أو الجهات.",
     noAppsInCategory = "لا توجد تطبيقات في هذه الفئة حالياً.",
     webSearchPrefix = "ابحث في الويب:",
     mathResultLabel = "الحاسبة",
+    unitConverterLabel = "محول الوحدات",
     contactsSection = "جهات الاتصال",
     appsSection = "التطبيقات",
+    foldersSection = "المجلدات",
+    settingsSection = "الإعدادات",
     quickActionsSection = "إجراءات سريعة",
     contactsPermissionTitle = "البحث في جهات الاتصال",
     contactsPermissionDesc = "امنح إذن جهات الاتصال فقط إذا أردت ظهور الأسماء واختصارات الاتصال في البحث الذكي. تبقى بياناتك على جهازك.",
@@ -195,22 +272,30 @@ private val ArabicStrings = VelaStrings(
     editHome = "تحرير الشاشة",
     doneEditing = "تم",
     addApp = "إضافة تطبيق",
+    addFolder = "مجلد جديد",
+    addTile = "إضافة بلاطة",
     addSticker = "إضافة ملصق",
     addWidget = "إضافة أداة",
     addPage = "إضافة صفحة",
     removePage = "حذف الصفحة",
+    undo = "تراجع",
+    auditLayout = "فحص التخطيط",
+    repairLayout = "تنظيف وإصلاح",
     setDefaultHome = "تعيين كـ Launcher افتراضي",
     shareLayout = "مشاركة الشاشة",
     immersiveMode = "الوضع الغامر",
     openAppInfo = "معلومات التطبيق",
+    openInStore = "فتح في المتجر",
+    renameLabel = "تغيير الاسم",
     pinToHome = "تثبيت على الرئيسية",
+    pinToDock = "تثبيت في شريط Dock",
     removeFromHome = "إزالة من الشاشة",
     moveCategory = "نقل إلى فئة",
     hideApp = "إخفاء التطبيق",
     hiddenApps = "التطبيقات المخفية",
     uninstall = "إلغاء التثبيت",
     refresh = "تحديث",
-    offlineNotice = "لا يوجد اتصال بالإنترنت — يتم عرض النسخة المخزنة مؤقتاً إن توفرت.",
+    offlineNotice = "الوضع غير متصل أو بلا إنترنت — يتم عرض النسخة المخزنة إن توفرت.",
     noNewsTitle = "لا توجد مقالات حالياً",
     noNewsDesc = "فعّل أحد مصادر RSS أو أضف رابط خلاصة صالحاً لقراءة الأخبار هنا.",
     addRssSource = "إضافة مصدر RSS",
@@ -221,6 +306,17 @@ private val ArabicStrings = VelaStrings(
     pinEnterTitle = "أدخل رمز PIN للفتح",
     pinCreateTitle = "أنشئ رمز PIN من 4 إلى 8 أرقام",
     pinResetAction = "إعادة تعيين PIN وإظهار التطبيقات",
+    voiceSearch = "البحث الصوتي",
+    copyValue = "نسخ",
+    copiedNotice = "تم النسخ للحافظة",
+    selectMode = "تحديد",
+    createFolderFromSelection = "إنشاء مجلد",
+    tasksTitle = "المهام",
+    countdownsTitle = "العد التنازلي",
+    deviceStatsTitle = "حالة الجهاز",
+    quickNoteTitle = "ملاحظة سريعة",
+    newLabelBadge = "جديد",
+    resetAllPrefs = "إعادة ضبط كافة الإعدادات",
     cancel = "إلغاء",
     confirm = "تأكيد",
     retry = "إعادة المحاولة",

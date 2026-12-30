@@ -1,10 +1,10 @@
 package com.vela.launcher
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -38,6 +38,7 @@ import com.vela.launcher.system.VelaNotificationListenerService
 import com.vela.launcher.ui.LauncherDestination
 import com.vela.launcher.ui.LauncherUiState
 import com.vela.launcher.ui.LauncherViewModel
+import com.vela.launcher.ui.components.PinDialog
 import com.vela.launcher.ui.drawer.AppPageScreen
 import com.vela.launcher.ui.home.HomeScreen
 import com.vela.launcher.ui.i18n.LocalVelaStrings
@@ -70,6 +71,19 @@ class MainActivity : ComponentActivity() {
     ) {
         viewModel.refreshSystemStatus()
         viewModel.updateSearchQuery(viewModel.uiState.value.searchQuery)
+    }
+
+    private val voiceSearchLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                viewModel.updateSearchQuery(spoken)
+            }
+        }
     }
 
     private val wallpaperPickerLauncher = registerForActivityResult(
@@ -131,12 +145,9 @@ class MainActivity : ComponentActivity() {
                 override fun handleOnBackPressed() {
                     val current = viewModel.uiState.value
                     when {
-                        current.destination != LauncherDestination.HOME -> {
-                            viewModel.navigateTo(LauncherDestination.HOME)
-                        }
-                        current.isEditingHome -> {
-                            viewModel.toggleEditHome(false)
-                        }
+                        current.activeFolder != null -> viewModel.openFolder(null)
+                        current.destination != LauncherDestination.HOME -> viewModel.navigateTo(LauncherDestination.HOME)
+                        current.isEditingHome -> viewModel.toggleEditHome(false)
                         current.currentHomePage != current.persisted.settings.defaultHomePage -> {
                             viewModel.setCurrentHomePage(current.persisted.settings.defaultHomePage)
                         }
@@ -161,6 +172,14 @@ class MainActivity : ComponentActivity() {
                 },
                 onRequestContactsPermission = {
                     contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                },
+                onStartVoiceSearch = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    }
+                    runCatching { voiceSearchLauncher.launch(intent) }.onFailure {
+                        viewModel.showStatus("Voice search is unavailable on this device")
+                    }
                 },
                 onPickWallpaper = { wallpaperPickerLauncher.launch("image/*") },
                 onExportBackup = { exportBackupLauncher.launch("vela-launcher-backup.json") },
@@ -231,6 +250,7 @@ private fun LauncherAppRoot(
     viewModel: LauncherViewModel,
     onRequestDefaultLauncher: () -> Unit,
     onRequestContactsPermission: () -> Unit,
+    onStartVoiceSearch: () -> Unit,
     onPickWallpaper: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -285,9 +305,30 @@ private fun LauncherAppRoot(
                                 onGesture = { viewModel.triggerGesture(it) },
                                 onSelectPage = { viewModel.setCurrentHomePage(it) },
                                 onToggleEdit = { viewModel.toggleEditHome(it) },
-                                onPinApp = { viewModel.pinAppToHome(it) },
+                                onUndoLayout = { viewModel.undoLastLayoutChange() },
+                                onAuditLayout = { viewModel.runLayoutAudit() },
+                                onRepairLayout = { viewModel.repairLayoutIssues() },
+                                onDismissAudit = { viewModel.dismissLayoutAudit() },
+                                onPinApp = { app, isDock -> viewModel.pinAppToHome(app, isDock) },
                                 onRemoveShortcut = { viewModel.removeHomeShortcut(it) },
                                 onMoveShortcut = { id, delta -> viewModel.moveHomeShortcut(id, delta) },
+                                onCreateFolder = { name, ids, emoji -> viewModel.createFolder(name, ids, emoji) },
+                                onOpenFolder = { viewModel.openFolder(it) },
+                                onAddAppToFolder = { fId, appId -> viewModel.addAppToFolder(fId, appId) },
+                                onRemoveAppFromFolder = { fId, appId -> viewModel.removeAppFromFolder(fId, appId) },
+                                onRenameFolder = { fId, newName -> viewModel.renameFolder(fId, newName) },
+                                onDeleteFolder = { viewModel.deleteFolder(it) },
+                                onAddTile = { viewModel.addTileForApp(it) },
+                                onCycleTileSize = { viewModel.cycleTileSize(it) },
+                                onRemoveTile = { viewModel.removeTile(it) },
+                                onAddTodo = { viewModel.addTodoTask(it) },
+                                onToggleTodo = { viewModel.toggleTodoTask(it) },
+                                onRemoveTodo = { viewModel.removeTodoTask(it) },
+                                onAddCountdown = { title, days -> viewModel.addCountdown(title, days) },
+                                onRemoveCountdown = { viewModel.removeCountdown(it) },
+                                onSwitchHomeMode = { mode ->
+                                    viewModel.updateSettings { it.copy(homeLayoutMode = mode) }
+                                },
                                 onAddSticker = { t, e, bg, fg -> viewModel.addSticker(t, e, bg, fg) },
                                 onRemoveSticker = { viewModel.removeSticker(it) },
                                 onAddPage = { viewModel.addHomePage() },
@@ -305,14 +346,28 @@ private fun LauncherAppRoot(
                             LauncherDestination.APP_DRAWER -> AppPageScreen(
                                 state = state,
                                 loadIcon = { app, pack -> viewModel.loadAppIcon(app, pack) },
+                                loadDeepShortcuts = { app -> viewModel.loadDeepShortcuts(app) },
+                                onLaunchDeepShortcut = { ds -> viewModel.launchDeepShortcut(ds) },
                                 onBack = { viewModel.navigateTo(LauncherDestination.HOME) },
                                 onOpenSearch = { viewModel.navigateTo(LauncherDestination.SEARCH) },
                                 onLaunchApp = { viewModel.launchApp(it) },
-                                onPinToHome = { viewModel.pinAppToHome(it) },
+                                onPinToHome = { app, isDock -> viewModel.pinAppToHome(app, isDock) },
+                                onBatchPinToHome = { apps -> viewModel.batchPinToHome(apps) },
+                                onCreateFolderFromSelection = { name, ids -> viewModel.createFolder(name, ids) },
                                 onOpenAppInfo = { viewModel.openAppInfo(it) },
+                                onOpenInStore = { pkg -> viewModel.openInPlayStore(pkg) },
+                                onRenameApp = { pkg, label -> viewModel.setCustomAppLabel(pkg, label) },
                                 onUninstallApp = { viewModel.requestUninstall(it) },
                                 onMoveAppCategory = { pkg, cat -> viewModel.moveAppToCategory(pkg, cat) },
+                                onToggleExcludeFromAuto = { pkg -> viewModel.toggleExcludeFromAutoCategorize(pkg) },
+                                onUpdateDrawerLayout = { layout ->
+                                    viewModel.updateSettings { it.copy(drawerLayoutMode = layout) }
+                                },
+                                onUpdateSortMode = { sort ->
+                                    viewModel.updateSettings { it.copy(appSortMode = sort) }
+                                },
                                 onHideApp = { viewModel.hideApp(it) },
+                                onBatchHideApps = { pkgs -> viewModel.batchHideApps(pkgs) },
                                 onUnhideApp = { viewModel.unhideApp(it) },
                                 onVerifyPin = { viewModel.verifyPinAndUnlock(it) },
                                 onCreatePin = { viewModel.createOrUpdatePin(it) },
@@ -328,11 +383,18 @@ private fun LauncherAppRoot(
                                 onCommitHistory = { viewModel.commitSearchHistory(it) },
                                 onClearHistory = { viewModel.clearSearchHistory() },
                                 onLaunchApp = { viewModel.launchApp(it) },
+                                onOpenFolder = { folder ->
+                                    viewModel.navigateTo(LauncherDestination.HOME)
+                                    viewModel.openFolder(folder.id)
+                                },
+                                onOpenSettings = { viewModel.navigateTo(LauncherDestination.PREFERENCES) },
                                 onPinApp = { viewModel.pinAppToHome(it) },
                                 onDialContact = { viewModel.dialContact(it) },
                                 onQuickAction = { viewModel.executeQuickAction(it) },
                                 onOpenWebSearch = onOpenUrl,
-                                onRequestContactsPermission = onRequestContactsPermission
+                                onRequestContactsPermission = onRequestContactsPermission,
+                                onStartVoiceSearch = onStartVoiceSearch,
+                                onCopiedNotice = { msg -> viewModel.showStatus(msg) }
                             )
 
                             LauncherDestination.NEWS -> NewsScreen(
@@ -358,34 +420,59 @@ private fun LauncherAppRoot(
                                 onRemoveStackItem = { stackId, itemId -> viewModel.removeWidgetFromStack(stackId, itemId) }
                             )
 
-                            LauncherDestination.PREFERENCES -> PreferencesScreen(
-                                state = state,
-                                onBack = { viewModel.navigateTo(LauncherDestination.HOME) },
-                                onNavigate = { viewModel.navigateTo(it) },
-                                onUpdateSettings = { viewModel.updateSettings(it) },
-                                onUpdateTheme = { viewModel.updateTheme(it) },
-                                onToggleCategoryVisibility = { viewModel.toggleCategoryVisibility(it) },
-                                onAddCustomCategory = { viewModel.addCustomCategory(it) },
-                                onResetAutoCategorization = { viewModel.resetAutoCategorization() },
-                                onResetPin = { viewModel.resetPinAndUnhideAll() },
-                                onClearSearchHistory = { viewModel.clearSearchHistory() },
-                                onUpdateGesture = { t, a -> viewModel.updateGesture(t, a) },
-                                onTestGestureAction = { viewModel.executeGestureAction(it) },
-                                onBindHotkey = { l, k, a -> viewModel.bindHotkey(l, k, a) },
-                                onPickWallpaper = onPickWallpaper,
-                                onApplyBuiltInWallpaper = { viewModel.applyBuiltInWallpaper(it) },
-                                onBackupWallpaper = { viewModel.backupWallpaper() },
-                                onRestoreWallpaper = { viewModel.restoreWallpaper() },
-                                onRefreshWallpaperColors = { viewModel.refreshWallpaperColors() },
-                                onRequestContactsPermission = onRequestContactsPermission,
-                                onOpenNotificationSettings = onOpenNotificationSettings,
-                                onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                                onRequestDefaultLauncher = onRequestDefaultLauncher,
-                                onExportBackup = onExportBackup,
-                                onImportBackup = onImportBackup,
-                                onConfirmRestore = { viewModel.confirmBackupRestore() },
-                                onDismissRestorePreview = { viewModel.dismissBackupPreview() }
-                            )
+                            LauncherDestination.PREFERENCES -> {
+                                val prefsLocked = state.persisted.settings.lockSettingsWithPin &&
+                                    state.persisted.pinConfig.isSet &&
+                                    !state.settingsUnlocked
+                                if (prefsLocked) {
+                                    PinDialog(
+                                        isCreatingNewPin = false,
+                                        errorMessage = state.pinError,
+                                        onDismiss = { viewModel.navigateTo(LauncherDestination.HOME) },
+                                        onSubmitPin = { pin -> viewModel.verifyPinAndUnlock(pin, forSettings = true) },
+                                        onResetPin = { viewModel.resetPinAndUnhideAll() }
+                                    )
+                                } else {
+                                    PreferencesScreen(
+                                        state = state,
+                                        onBack = { viewModel.navigateTo(LauncherDestination.HOME) },
+                                        onNavigate = { viewModel.navigateTo(it) },
+                                        onUpdateSettings = { viewModel.updateSettings(it) },
+                                        onUpdateTheme = { viewModel.updateTheme(it) },
+                                        onSwitchProfile = { viewModel.switchProfile(it) },
+                                        onCreateProfile = { name, preset, mode, theme ->
+                                            viewModel.createProfile(name, preset, mode, theme)
+                                        },
+                                        onToggleCategoryVisibility = { viewModel.toggleCategoryVisibility(it) },
+                                        onAddCustomCategory = { viewModel.addCustomCategory(it) },
+                                        onResetAutoCategorization = { viewModel.resetAutoCategorization() },
+                                        onClearUsageHistory = { viewModel.clearUsageHistory() },
+                                        onRunLayoutAudit = { viewModel.runLayoutAudit() },
+                                        onRepairLayout = { viewModel.repairLayoutIssues() },
+                                        onDismissAudit = { viewModel.dismissLayoutAudit() },
+                                        onCreatePin = { viewModel.createOrUpdatePin(it) },
+                                        onResetPin = { viewModel.resetPinAndUnhideAll() },
+                                        onClearSearchHistory = { viewModel.clearSearchHistory() },
+                                        onUpdateGesture = { t, a -> viewModel.updateGesture(t, a) },
+                                        onTestGestureAction = { viewModel.executeGestureAction(it) },
+                                        onBindHotkey = { l, k, a -> viewModel.bindHotkey(l, k, a) },
+                                        onPickWallpaper = onPickWallpaper,
+                                        onApplyBuiltInWallpaper = { viewModel.applyBuiltInWallpaper(it) },
+                                        onBackupWallpaper = { viewModel.backupWallpaper() },
+                                        onRestoreWallpaper = { viewModel.restoreWallpaper() },
+                                        onRefreshWallpaperColors = { viewModel.refreshWallpaperColors() },
+                                        onRequestContactsPermission = onRequestContactsPermission,
+                                        onOpenNotificationSettings = onOpenNotificationSettings,
+                                        onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                                        onRequestDefaultLauncher = onRequestDefaultLauncher,
+                                        onExportBackup = onExportBackup,
+                                        onImportBackup = onImportBackup,
+                                        onConfirmRestore = { viewModel.confirmBackupRestore() },
+                                        onDismissRestorePreview = { viewModel.dismissBackupPreview() },
+                                        onResetAllPreferences = { viewModel.resetAllPreferences() }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
