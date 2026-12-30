@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="sharedpref" path="vela_pin_secrets" />
+    <exclude domain="file" path="datastore/vela_launcher_prefs.preferences_pb" />
 </full-backup-content>

@@ -80,6 +80,15 @@ jobs:
       - name: Run Android lint
         run: ./gradlew lint
 
+      - name: Print Android lint report on failure
+        if: failure()
+        run: |
+          if [ -f app/build/reports/lint-results-debug.txt ]; then
+            cat app/build/reports/lint-results-debug.txt
+          elif [ -f app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt ]; then
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          fi
+
       - name: Build debug APK
         run: ./gradlew assembleDebug
 

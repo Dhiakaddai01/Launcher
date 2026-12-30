@@ -1,5 +1,6 @@
 package com.vela.launcher.data
 
+import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -61,16 +62,30 @@ class WallpaperRepository(private val context: Context) {
             if (wallpaperManager.wallpaperInfo != null) {
                 throw IllegalStateException("Live wallpapers cannot be backed up as static images")
             }
-            val drawable = wallpaperManager.drawable
-                ?: throw IllegalStateException("Unable to read current wallpaper")
+            val drawable = readSystemWallpaperDrawableOrNull()
+                ?: if (hasBackup()) {
+                    return@runCatching Unit
+                } else {
+                    throw SecurityException(
+                        "Android restricts reading the system wallpaper directly without special storage access. Apply a wallpaper inside Vela Launcher to save a local backup automatically."
+                    )
+                }
             val bitmap = drawable.toBitmap(
                 width = drawable.intrinsicWidth.coerceIn(360, 1440),
                 height = drawable.intrinsicHeight.coerceIn(640, 2560)
             )
-            FileOutputStream(backupFile).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 92, out)
-            }
-            Unit
+            saveBackupBitmap(bitmap)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun readSystemWallpaperDrawableOrNull() = runCatching {
+        wallpaperManager.drawable
+    }.getOrNull()
+
+    private fun saveBackupBitmap(bitmap: Bitmap) {
+        FileOutputStream(backupFile).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 92, out)
         }
     }
 
@@ -100,6 +115,7 @@ class WallpaperRepository(private val context: Context) {
                     )
                 }
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+                saveBackupBitmap(bitmap)
                 wallpaperManager.setBitmap(bitmap)
                 extractPaletteFromBitmap(bitmap)
             }
@@ -126,6 +142,7 @@ class WallpaperRepository(private val context: Context) {
                     BitmapFactory.decodeStream(it, null, decodeOpts)
                 } ?: throw IllegalStateException("Unable to decode selected image")
 
+                saveBackupBitmap(bitmap)
                 wallpaperManager.setBitmap(bitmap)
                 extractPaletteFromBitmap(bitmap)
             }
