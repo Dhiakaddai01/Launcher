@@ -1,12 +1,14 @@
 package com.vela.launcher.domain.engine
 
 import com.vela.launcher.domain.model.RssArticle
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
+import org.w3c.dom.Element
+import org.w3c.dom.Node
+import org.xml.sax.InputSource
 import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Pure XmlPullParser RSS 2.0 & Atom parser.
+ * Pure JDK DOM RSS 2.0 & Atom parser (works identically on Android and JVM unit tests).
  * Strips HTML tags from summaries and ignores untrusted script payloads.
  */
 object RssParser {
@@ -23,81 +25,75 @@ object RssParser {
             return Result.failure(IllegalArgumentException("Empty RSS response"))
         }
         return runCatching {
-            val factory = XmlPullParserFactory.newInstance().apply {
+            val factory = DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = false
+                isExpandEntityReferences = false
+                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+                runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+                runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
             }
-            val parser = factory.newPullParser()
-            parser.setInput(StringReader(xmlContent.trim()))
+            val builder = factory.newDocumentBuilder()
+            val document = builder.parse(InputSource(StringReader(xmlContent.trim())))
+            document.documentElement.normalize()
 
             val articles = mutableListOf<RssArticle>()
-            var eventType = parser.eventType
+            val nodes = document.getElementsByTagName("*")
+            for (i in 0 until nodes.length) {
+                val node = nodes.item(i)
+                if (node.nodeType != Node.ELEMENT_NODE) continue
+                val elem = node as Element
+                val tag = elem.tagName.lowercase()
+                if (tag != "item" && tag != "entry") continue
 
-            var insideItem = false
-            var currentTag = ""
-            var title = ""
-            var link = ""
-            var summary = ""
-            var pubDate = ""
-            var imageUrl: String? = null
+                var title = ""
+                var link = ""
+                var summary = ""
+                var pubDate = ""
+                var imageUrl: String? = null
 
-            while (eventType != XmlPullParser.END_DOCUMENT) {
-                when (eventType) {
-                    XmlPullParser.START_TAG -> {
-                        currentTag = parser.name.lowercase()
-                        if (currentTag == "item" || currentTag == "entry") {
-                            insideItem = true
-                            title = ""
-                            link = ""
-                            summary = ""
-                            pubDate = ""
-                            imageUrl = null
-                        } else if (insideItem && currentTag == "link") {
-                            val href = parser.getAttributeValue(null, "href")
+                val children = elem.childNodes
+                for (j in 0 until children.length) {
+                    val child = children.item(j)
+                    if (child.nodeType != Node.ELEMENT_NODE) continue
+                    val childElem = child as Element
+                    when (childElem.tagName.lowercase()) {
+                        "title" -> title += childElem.textContent.orEmpty()
+                        "link" -> {
+                            val href = childElem.getAttribute("href")
                             if (!href.isNullOrBlank()) {
                                 link = href.trim()
+                            } else if (link.isBlank()) {
+                                link = childElem.textContent.orEmpty().trim()
                             }
-                        } else if (insideItem && (currentTag == "enclosure" || currentTag == "media:content" || currentTag == "media:thumbnail")) {
-                            val urlAttr = parser.getAttributeValue(null, "url")
+                        }
+                        "description", "summary", "content", "content:encoded" -> {
+                            summary += childElem.textContent.orEmpty()
+                        }
+                        "pubdate", "published", "updated" -> {
+                            pubDate += childElem.textContent.orEmpty()
+                        }
+                        "enclosure", "media:content", "media:thumbnail" -> {
+                            val urlAttr = childElem.getAttribute("url")
                             if (!urlAttr.isNullOrBlank() && imageUrl == null) {
                                 imageUrl = urlAttr.trim()
                             }
                         }
                     }
-
-                    XmlPullParser.TEXT -> {
-                        if (insideItem) {
-                            val text = parser.text ?: ""
-                            when (currentTag) {
-                                "title" -> title += text
-                                "link" -> if (link.isBlank()) link += text
-                                "description", "summary", "content", "content:encoded" -> summary += text
-                                "pubdate", "published", "updated" -> pubDate += text
-                            }
-                        }
-                    }
-
-                    XmlPullParser.END_TAG -> {
-                        val endName = parser.name.lowercase()
-                        if (endName == "item" || endName == "entry") {
-                            insideItem = false
-                            val cleanTitle = stripHtml(title).trim()
-                            val cleanLink = link.trim()
-                            if (cleanTitle.isNotEmpty() && isValidFeedUrl(cleanLink)) {
-                                articles += RssArticle(
-                                    id = "${cleanLink.hashCode()}_${cleanTitle.hashCode()}",
-                                    title = cleanTitle,
-                                    link = cleanLink,
-                                    summary = stripHtml(summary).trim().take(240),
-                                    sourceTitle = sourceTitle,
-                                    publishedLabel = pubDate.trim().take(32),
-                                    imageUrl = imageUrl
-                                )
-                            }
-                        }
-                        currentTag = ""
-                    }
                 }
-                eventType = parser.next()
+
+                val cleanTitle = stripHtml(title).trim()
+                val cleanLink = link.trim()
+                if (cleanTitle.isNotEmpty() && isValidFeedUrl(cleanLink)) {
+                    articles += RssArticle(
+                        id = "${cleanLink.hashCode()}_${cleanTitle.hashCode()}",
+                        title = cleanTitle,
+                        link = cleanLink,
+                        summary = stripHtml(summary).trim().take(240),
+                        sourceTitle = sourceTitle,
+                        publishedLabel = pubDate.trim().take(32),
+                        imageUrl = imageUrl
+                    )
+                }
             }
             articles
         }

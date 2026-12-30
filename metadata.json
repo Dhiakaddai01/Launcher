@@ -1,0 +1,5 @@
+{
+  "name": "vela-launcher",
+  "description": "Native Android Launcher (Kotlin & Jetpack Compose) built via Gradle and GitHub Actions (.github/workflows/build-apk.yml), with a lightweight Node.js workspace preview server.",
+  "requestFramePermissions": []
+}

@@ -13,7 +13,7 @@ com.vela.launcher
 │       ├── AppCategorizer.kt        # Deterministic + Android category classification & custom category rules
 │       ├── MathEvaluator.kt         # Safe recursive-descent arithmetic evaluator
 │       ├── SearchEngine.kt          # Unified local app/contact/math/action/web search ranking
-│       ├── RssParser.kt             # Pure XmlPullParser RSS 2.0 & Atom feed parser
+│       ├── RssParser.kt             # Pure JDK DOM RSS 2.0 & Atom feed parser
 │       ├── PinSecurity.kt           # Salted SHA-256 PIN hashing & brute-force lockout policy
 │       ├── BackupManager.kt         # Versioned JSON backup serialization, validation & merge/restore
 │       ├── ThemeEngine.kt           # Dynamic color adaptation, contrast guard & palette definitions

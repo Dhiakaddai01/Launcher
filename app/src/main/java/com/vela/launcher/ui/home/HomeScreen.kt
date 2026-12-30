@@ -30,8 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -361,10 +361,10 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     IconButton(onClick = { onMoveShortcut(shortcut.id, -1) }, modifier = Modifier.size(22.dp)) {
-                                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Move left", tint = Color.White, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Move left", tint = Color.White, modifier = Modifier.size(14.dp))
                                     }
                                     IconButton(onClick = { onMoveShortcut(shortcut.id, 1) }, modifier = Modifier.size(22.dp)) {
-                                        Icon(Icons.Rounded.ArrowForward, contentDescription = "Move right", tint = Color.White, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Move right", tint = Color.White, modifier = Modifier.size(14.dp))
                                     }
                                     IconButton(onClick = { onRemoveShortcut(shortcut.id) }, modifier = Modifier.size(22.dp)) {
                                         Icon(Icons.Rounded.Delete, contentDescription = strings.removeFromHome, tint = Color(0xFFFCA5A5), modifier = Modifier.size(14.dp))

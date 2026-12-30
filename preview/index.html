@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vela Launcher — Android Project Preview</title>
+    <meta
+      name="description"
+      content="Native Android Launcher (Kotlin & Jetpack Compose) built via Gradle and GitHub Actions (.github/workflows/build-apk.yml)."
+    />
+    <meta property="og:title" content="Vela Launcher — Android Project Preview" />
+    <meta
+      property="og:description"
+      content="Inspect the Vela Launcher native Android source structure, documentation, and APK build workflow."
+    />
+    <style>
+      :root {
+        --bg: #0b1120;
+        --card: #151f35;
+        --card-soft: #10192b;
+        --border: #233252;
+        --primary: #38bdf8;
+        --accent: #818cf8;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+        background: radial-gradient(circle at top right, #162847 0%, var(--bg) 55%);
+        color: var(--text);
+        min-height: 100vh;
+        line-height: 1.55;
+      }
+
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .emblem {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #162847, #0d1526);
+        border: 1px solid var(--border);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .lang-btn {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: border-color 0.15s ease;
+      }
+
+      .lang-btn:hover {
+        border-color: var(--primary);
+      }
+
+      .notice {
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 14px;
+        padding: 14px 18px;
+        font-size: 0.92rem;
+        color: #e0f2fe;
+        margin-bottom: 20px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+
+      .stat-label {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .stat-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        margin-top: 4px;
+        color: var(--primary);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 780px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .panel-head {
+        padding: 12px 16px;
+        background: var(--card-soft);
+        border-bottom: 1px solid var(--border);
+        font-weight: 600;
+        font-size: 0.92rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .doc-list {
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+        gap: 4px;
+      }
+
+      .doc-item {
+        width: 100%;
+        text-align: start;
+        background: transparent;
+        color: var(--text);
+        border: 1px solid transparent;
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 0.84rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        cursor: pointer;
+        direction: ltr;
+        word-break: break-all;
+      }
+
+      .doc-item:hover {
+        background: rgba(148, 163, 184, 0.08);
+      }
+
+      .doc-item.active {
+        background: rgba(56, 189, 248, 0.14);
+        border-color: rgba(56, 189, 248, 0.45);
+        color: var(--primary);
+      }
+
+      .viewer {
+        margin: 0;
+        padding: 16px;
+        overflow-x: auto;
+        max-height: 540px;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+        direction: ltr;
+        text-align: left;
+        color: #e2e8f0;
+      }
+
+      .copy-btn {
+        background: transparent;
+        color: var(--primary);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <div class="emblem" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 108 108">
+              <path fill="#38BDF8" d="M54,18 L63,46 L90,54 L63,62 L54,90 L45,62 L18,54 L45,46 Z" />
+              <path fill="#E0F2FE" d="M54,34 L59,49 L74,54 L59,59 L54,74 L49,59 L34,54 L49,49 Z" />
+              <circle cx="54" cy="54" r="5" fill="#0D1526" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="title">Vela Launcher</h1>
+            <p class="subtitle" id="subtitle">مشروع Android أصلي (Kotlin &amp; Jetpack Compose)</p>
+          </div>
+        </div>
+        <button class="lang-btn" id="langToggle" type="button">English</button>
+      </header>
+
+      <div class="notice" id="notice">
+        هذا الخادم يعرض مستودع تطبيق <strong>Android Native</strong> داخل بيئة Node.js. يتم بناء ملف <strong>APK</strong> تلقائياً عبر GitHub Actions باستخدام الملف <code>.github/workflows/build-apk.yml</code> عند الدفع إلى فرع <code>main</code> أو <code>master</code>.
+      </div>
+
+      <section class="stats" id="stats">
+        <div class="stat-card">
+          <div class="stat-label" id="lblVersion">الإصدار / Package</div>
+          <div class="stat-value" id="valVersion">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" id="lblKotlin">ملفات Kotlin</div>
+          <div class="stat-value" id="valKotlin">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" id="lblTests">اختبارات الوحدة</div>
+          <div class="stat-value" id="valTests">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" id="lblSdk">نطاق Android SDK</div>
+          <div class="stat-value" id="valSdk">—</div>
+        </div>
+      </section>
+
+      <section class="layout">
+        <aside class="panel">
+          <div class="panel-head" id="filesHead">ملفات المشروع والتوثيق</div>
+          <div class="doc-list" id="docList"></div>
+        </aside>
+
+        <main class="panel">
+          <div class="panel-head">
+            <span id="activeDocTitle" style="direction:ltr">README.md</span>
+            <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
+          </div>
+          <pre class="viewer" id="docViewer">Loading...</pre>
+        </main>
+      </section>
+    </div>
+
+    <script>
+      const i18n = {
+        ar: {
+          dir: 'rtl',
+          lang: 'ar',
+          toggle: 'English',
+          subtitle: 'مشروع Android أصلي (Kotlin & Jetpack Compose)',
+          notice:
+            'هذا الخادم يعرض ملفات مشروع Android Native داخل بيئة Node.js. يتم بناء ملف APK تلقائياً عبر GitHub Actions باستخدام الملف .github/workflows/build-apk.yml عند الدفع إلى فرع main أو master.',
+          lblVersion: 'الإصدار',
+          lblKotlin: 'ملفات Kotlin الرئيسية',
+          lblTests: 'ملفات اختبارات الوحدة',
+          lblSdk: 'نطاق Android SDK',
+          filesHead: 'ملفات المشروع والتوثيق',
+          copy: 'نسخ',
+          copied: 'تم النسخ'
+        },
+        en: {
+          dir: 'ltr',
+          lang: 'en',
+          toggle: 'العربية',
+          subtitle: 'Native Android Project (Kotlin & Jetpack Compose)',
+          notice:
+            'This server exposes the native Android workspace inside the Node.js preview runtime. The debug APK is built automatically by GitHub Actions via .github/workflows/build-apk.yml on push to main or master.',
+          lblVersion: 'Version',
+          lblKotlin: 'Main Kotlin Files',
+          lblTests: 'Unit Test Suites',
+          lblSdk: 'Android SDK Range',
+          filesHead: 'Project Files & Docs',
+          copy: 'Copy',
+          copied: 'Copied'
+        }
+      };
+
+      let lang = 'ar';
+      let currentContent = '';
+      let activePath = '';
+
+      function applyLang() {
+        const t = i18n[lang];
+        document.documentElement.lang = t.lang;
+        document.documentElement.dir = t.dir;
+        document.getElementById('langToggle').textContent = t.toggle;
+        document.getElementById('subtitle').textContent = t.subtitle;
+        document.getElementById('notice').textContent = t.notice;
+        document.getElementById('lblVersion').textContent = t.lblVersion;
+        document.getElementById('lblKotlin').textContent = t.lblKotlin;
+        document.getElementById('lblTests').textContent = t.lblTests;
+        document.getElementById('lblSdk').textContent = t.lblSdk;
+        document.getElementById('filesHead').textContent = t.filesHead;
+        document.getElementById('copyBtn').textContent = t.copy;
+      }
+
+      async function loadDoc(docPath) {
+        activePath = docPath;
+        document.getElementById('activeDocTitle').textContent = docPath;
+        document.querySelectorAll('.doc-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.path === docPath);
+        });
+        const viewer = document.getElementById('docViewer');
+        viewer.textContent = 'Loading...';
+        try {
+          const res = await fetch('/api/doc?path=' + encodeURIComponent(docPath));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          currentContent = data.content || '';
+          viewer.textContent = currentContent;
+        } catch (err) {
+          currentContent = '';
+          viewer.textContent = 'Failed to load file: ' + err.message;
+        }
+      }
+
+      async function init() {
+        applyLang();
+        try {
+          const res = await fetch('/api/info');
+          const info = await res.json();
+          document.getElementById('valVersion').textContent = 'v' + info.versionName;
+          document.getElementById('valKotlin').textContent = String(info.stats.kotlinMainFiles);
+          document.getElementById('valTests').textContent = String(info.stats.kotlinTestFiles);
+          document.getElementById('valSdk').textContent = info.minSdk + ' → ' + info.targetSdk;
+
+          const list = document.getElementById('docList');
+          list.innerHTML = '';
+          info.docs.forEach((p) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'doc-item';
+            btn.dataset.path = p;
+            btn.textContent = p;
+            btn.addEventListener('click', () => loadDoc(p));
+            list.appendChild(btn);
+          });
+
+          const initial = info.docs.includes('.github/workflows/build-apk.yml')
+            ? '.github/workflows/build-apk.yml'
+            : info.docs[0];
+          if (initial) await loadDoc(initial);
+        } catch (err) {
+          document.getElementById('docViewer').textContent = 'Failed to fetch project info: ' + err.message;
+        }
+      }
+
+      document.getElementById('langToggle').addEventListener('click', () => {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        applyLang();
+      });
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        if (!currentContent) return;
+        try {
+          await navigator.clipboard.writeText(currentContent);
+          const btn = document.getElementById('copyBtn');
+          btn.textContent = i18n[lang].copied;
+          setTimeout(() => {
+            btn.textContent = i18n[lang].copy;
+          }, 1500);
+        } catch (_) {}
+      });
+
+      init();
+    </script>
+  </body>
+</html>
