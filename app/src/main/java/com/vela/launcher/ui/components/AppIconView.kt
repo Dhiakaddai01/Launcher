@@ -19,12 +19,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
@@ -77,8 +81,12 @@ fun AppIconTile(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val drawable by produceState<Drawable?>(initialValue = null, app.id, iconPackPackage) {
-        value = loadIcon(app, iconPackPackage)
+    var iconBitmap by remember(app.id, iconPackPackage) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(app.id, iconPackPackage) {
+        val loaded = loadIcon(app, iconPackPackage)
+        iconBitmap = loaded?.let { d ->
+            runCatching { d.toBitmap(128, 128).asImageBitmap() }.getOrNull()
+        }
     }
 
     val shape = iconShapeToComposeShape(iconShape)
@@ -104,9 +112,7 @@ fun AppIconTile(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.25f)),
                 contentAlignment = Alignment.Center
             ) {
-                val bmp = drawable?.let { d ->
-                    runCatching { d.toBitmap(128, 128).asImageBitmap() }.getOrNull()
-                }
+                val bmp = iconBitmap
                 if (bmp != null) {
                     Image(
                         bitmap = bmp,
